@@ -1,12 +1,12 @@
 name: PoliAct1-Preview
-authors: 'Weitao Liu, Xinshuo Hu, Xin Su, Chi Zhang, Kai Qian'
+authors: Weitao Liu, Xinshuo Hu, Xin Su, Chi Zhang, Kai Qian
 organization: QJ-Robots (千诀科技)
-contact: liu_wei_tao@mail.ustc.edu.cn
+contact: liu_wei_tao@mail.ustc.edu.cn;xin.su@qj-robots.com
 paper_url: ''
-results_url: 'https://github.com/Liu-weitao/PoliAct1-Preview/tree/main/public'
+results_url: 'https://github.com/Liu-weitao/PoliAct1-Preview/tree/main/public/qwen3.8-max'
 kind: agent
 benchmark: lite
-code_url: ''
+code_url: https://github.com/Liu-weitao/PoliAct1-Preview
 low_level_policy: Proprietary robot controller
 vlm: qwen3.8-max
 inputs: Public instruction, RGB, depth, camera calibration and proprioception
@@ -15,9 +15,4 @@ date: '2026-11-20'
 privileged: false
 tuned_on_ladder: true
 verified: false
-description: A proprietary robotic system uses Qwen3.8-Max to autonomously select
-  appropriate skills from a fixed skill library based on public instructions and
-  robot embodiment, without per-task tuning. The system was adapted to LADDER during
-  development. Each episode starts with fresh memory. No hidden simulator object
-  poses, evaluator labels or scores enter the policy. This is a closed-source, results-only
-  LADDER-Lite submission.
+description: PoliAct1-Preview is a general-purpose robot manipulation agent built on a pluggable base-model design, so that different foundation models can be attached to accomplish the final manipulation behavior. This entry reports the results with qwen3.8-max as the base model, which is the default configuration of the public API. The agent operates from public RGB-D observations, calibration parameters and proprioception, together with fresh episode memory (an independent memory initialized per episode). No hidden poses, evaluator labels or scores are supplied to policy decisions. Tuning on LADDER mainly involved manually checking results during development and building general agent skills, such as grasp-state checks and self-recovery, geometry-aware contact placement, physical-form and kinematics control optimization. Both this entry and the Gemini4-neon base-model version provide a public API endpoint that anyone can call for evaluation on LADDER.
