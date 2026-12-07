@@ -220,6 +220,24 @@ class BatchedSuccessChecker:
             maxs.append(_to_kxn(hi, self._n_envs, self._device)[self._idx])
         return torch.stack(mins, dim=0), torch.stack(maxs, dim=0)
 
+    def _base_center_xy(self, obj_idx: int, obj_min: torch.Tensor, obj_max: torch.Tensor) -> torch.Tensor:
+        """XY center of the object's base, ``[K, 2]``: the midpoint of its collision vertices within
+        ``container_base_slice_m`` of the lowest one. The bounding box center for an entity without
+        vertices."""
+        entity = self._entities[obj_idx][0]
+        try:
+            verts = getattr(entity, "underlying_entity", entity).get_verts()
+        except Exception:  # noqa: BLE001 -- same fallback as privileged_long_axes
+            return ((obj_min[obj_idx] + obj_max[obj_idx]) / 2.0)[:, :2]
+        verts = torch.as_tensor(verts, device=self._device).reshape(self._n_envs, -1, 3)[self._idx]
+        z = verts[..., 2]
+        lowest = z.min(dim=1, keepdim=True).values
+        base = (z <= lowest + self._thresholds.container_base_slice_m).unsqueeze(-1)
+        xy = verts[..., :2]
+        lo = torch.where(base, xy, torch.full_like(xy, float("inf"))).min(dim=1).values
+        hi = torch.where(base, xy, torch.full_like(xy, float("-inf"))).max(dim=1).values
+        return (lo + hi) / 2.0
+
     @property
     def resolved(self) -> ResolvedTask:
         """The task with its object references resolved to entity indices."""
@@ -448,7 +466,8 @@ class BatchedSuccessChecker:
                 di = resolved.destination_index
                 relation = resolved.task_spec.spatial_relation or "on"
                 if relation == "in":
-                    success = is_inside(tpos, obj_min[di], obj_max[di], thr)
+                    opening_xy = self._base_center_xy(di, obj_min, obj_max)
+                    success = is_inside(tpos, opening_xy, obj_min[di], obj_max[di], thr)
                 else:
                     success = is_on_top_of(tpos, tmin, tmax, obj_min[di], obj_max[di], thr)
 
