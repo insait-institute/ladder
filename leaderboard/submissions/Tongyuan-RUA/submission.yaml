@@ -1,0 +1,22 @@
+name: Tongyuan-RUA
+kind: agent
+authors: "Junyu Chen, Xianliang Lin"
+contact: "chenjunyu@tongyuan.cc"
+organization: "Tongyuan Software & Control (同元软控)"
+paper_url: ""
+code_url: ""
+results_url: "https://huggingface.co/datasets/best-junyu/Tongyuan-RUA-LADDER-Lite"
+benchmark: lite
+ladder_commit: d645441a716595cce2ef9fb96abf2a324dc25b21
+date: "2026-12-07"
+vlm: GPT-6.2 Astra
+low_level_policy: Cartesian end-effector pose and gripper commands through the LADDER plugin
+inputs: Task instruction, calibrated RGB and available depth, end-effector pose and gripper state
+cost_usd: 61.16
+description: >-
+  Tongyuan-RUA uses GPT-6.2 Astra with xhigh reasoning to write and execute Python
+  during each episode. The agent can inspect camera images, measure selected
+  depth pixels, and command end-effector motion and gripper opening.
+privileged: false
+tuned_on_ladder: false
+verified: false
