@@ -16,3 +16,7 @@ arp_agent_async:
 PoliAct1-Preview:
   vlm: "Qwen3.8-Max"
   results_url: "https://github.com/Liu-weitao/PoliAct1-Preview/tree/main/public/videos"
+
+Tongyuan-RUA:
+  # the snapshot of their results that was reviewed, so the link shows what the scores came from
+  results_url: "https://huggingface.co/datasets/best-junyu/Tongyuan-RUA-LADDER-Lite/tree/53b4de3c3ba7a2af9225982b5700815bba56dd54"
