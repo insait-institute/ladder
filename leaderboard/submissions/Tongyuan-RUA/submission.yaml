@@ -12,6 +12,7 @@ date: "2026-12-07"
 vlm: GPT-6.2 Astra
 low_level_policy: Cartesian end-effector pose and gripper commands through the LADDER plugin
 inputs: Task instruction, calibrated RGB and available depth, end-effector pose and gripper state
+cost_usd: 61.16
 description: >-
   Tongyuan-RUA uses GPT-6.2 Astra with xhigh reasoning to write and execute Python
   during each episode. The agent can inspect camera images, measure selected
