@@ -79,6 +79,10 @@ class SuccessThresholds:
     # for "on top" / "stack".
     on_top_overlap_min_frac: float = 0.47
     inside_z_tolerance_m: float = 0.03
+    # A container's base: its collision vertices this close to its lowest one. Their center locates the
+    # opening of "in", which the bounding box misses when a handle sticks out on one side. Handles start
+    # higher up (the toy pan's 2 cm above its bottom); a thinner slice would follow uneven bottoms.
+    container_base_slice_m: float = 0.01
     pickup_height_m: float = 0.05
     # PICKUP success: a grasped object lifted this far off its rest counts as
     # picked up. Lower than pickup_height_m because a loosely-held tall object is

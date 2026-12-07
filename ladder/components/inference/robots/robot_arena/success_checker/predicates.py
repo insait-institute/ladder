@@ -64,18 +64,19 @@ def is_on_top_of(
 
 def is_inside(
     target_pos: torch.Tensor,
+    opening_xy: torch.Tensor,
     dest_min: torch.Tensor,
     dest_max: torch.Tensor,
     thresholds: SuccessThresholds,
 ) -> torch.Tensor:
-    """Target center within the destination's inscribed-circle opening and Z band."""
-    center_x = (dest_min[:, 0] + dest_max[:, 0]) / 2.0
-    center_y = (dest_min[:, 1] + dest_max[:, 1]) / 2.0
+    """Target center within the destination's opening and Z band. The opening is a circle around
+    ``opening_xy`` (the container's base, so a handle does not pull it off the bowl) with the radius of the
+    destination's inscribed circle."""
     half_x = (dest_max[:, 0] - dest_min[:, 0]) / 2.0
     half_y = (dest_max[:, 1] - dest_min[:, 1]) / 2.0
     opening_radius = torch.minimum(half_x, half_y)
-    dx = target_pos[:, 0] - center_x
-    dy = target_pos[:, 1] - center_y
+    dx = target_pos[:, 0] - opening_xy[:, 0]
+    dy = target_pos[:, 1] - opening_xy[:, 1]
     xy_ok = (dx * dx + dy * dy) <= (opening_radius * opening_radius)
     z_ok = (target_pos[:, 2] >= dest_min[:, 2] - thresholds.inside_z_tolerance_m) & (
         target_pos[:, 2] <= dest_max[:, 2] + thresholds.inside_z_tolerance_m

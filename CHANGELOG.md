@@ -5,6 +5,24 @@ Every release of this repository is listed here, newest first. Releases follow
 layouts, success predicates, step budgets) bumps the major version, so that scores reported against
 different major versions are never compared.
 
+## [1.4.0] - 2026-12-07
+
+RobotArena's "in" check is fixed for the toy pan; the affected results are re-scored.
+
+- RobotArena-Long, "put X in Y": the container's opening is now centered on its base (its bottom
+  centimeter), not on its bounding box. The toy pan's handle shifted the box 2.9 cm, so a fork resting
+  in the bowl on the far side failed, and one hanging over the handle side succeeded. Only the toy
+  pan's tasks (`scene36_1goal`, `scene36_2goal`) change; the pots' openings move by 0.4 mm or less.
+- Earlier results of the two tasks were re-scored from their logged object positions. A failure
+  becomes a success when its log shows the new predicate met by more than the log's 1 cm resolution:
+  - GPT-Policy, `scene36_2goal` episode 1; PSP-Agent, `scene36_2goal` episode 2;
+  - on LADDER-Lite, `scene36_1goal`: GPT-Policy with Claude Opus 5.5 (episode 7), Gemini 4 Carbon
+    (episode 2) and Claude Fable 5.2 (episode 1).
+
+  Successes stay as they were: the old predicate ended those episodes, so their outcome under the new
+  one is not known. Episode logs stay as run; the leaderboard and the episode index of the evaluation
+  dataset carry the new verdicts. The paper reports the 1.x scores.
+
 ## [1.3.0] - 2026-12-05
 
 Results of earlier versions stay valid: the benchmark itself is unchanged.
