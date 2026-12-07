@@ -36,6 +36,9 @@ This writes `leaderboard/submissions/my_policy/` with two files:
   `name` and `vlm` appear on the page ([`display.yaml`](display.yaml)); your `submission.yaml` stays
   as you wrote it.
 
+`cost_usd` is optional: what the system's API calls cost over all your episodes, in US dollars. The
+page shows it per attempt and per completed task.
+
 Upload the whole results directory (`out/`, with the episode logs and videos) somewhere public,
 such as a Hugging Face dataset, and put its link in `results_url`. Anyone can then replay your
 episodes in the dashboard and check them.

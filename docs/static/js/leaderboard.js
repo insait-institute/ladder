@@ -526,7 +526,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var row = function (s, liteOnly) {
         return { liteOnly: liteOnly, only: only,
           name: name, group: e.privileged ? 'ref' : 'sub', type: { policy: 'Policy', orchestrator: 'Orchestrator', agent: 'Agent' }[e.kind],
-          ranked: !e.privileged && ['se', 'ra', 'rl'].every(function (k) { return s.suites[k]; }), cost_ep: null, cost_succ: null,
+          ranked: !e.privileged && ['se', 'ra', 'rl'].every(function (k) { return s.suites[k]; }), cost_ep: s.cost_ep, cost_succ: s.cost_succ,
           vlm: e.vlm === 'none' ? '' : esc(e.vlm), policy: esc(e.low_level_policy), inputs: esc(e.inputs), submission: 'Submitted ' + e.kind,
           verified: e.verified, evaluated: e.date ? [e.date, e.date] : null, results_url: link(e.results_url), scale: s.scale,
           mean: s.mean || { v: null }, pooled: s.pooled || { v: null }, progress: s.progress,

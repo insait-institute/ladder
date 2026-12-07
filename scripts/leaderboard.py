@@ -63,6 +63,7 @@ results_url: ""                  # the full results directory (episode logs and 
 low_level_policy: ""             # e.g. "Bridge / pi0.5" (the suites' own), your policy's name, or "none"
 vlm: ""                          # the model(s) your system calls, or "none"
 inputs: "RGB, proprioception"    # what the system reads, e.g. "RGB, depth, proprioception"
+cost_usd:                        # optional: the API cost of all your episodes in US dollars
 ladder_commit: {commit}             # the LADDER commit you evaluated with
 date: {date}
 privileged: false                # true if the system reads simulator state a real robot would not have
@@ -146,6 +147,9 @@ def problems(submission_dir):
     lite = meta.get("benchmark") == "lite"
     if meta.get("benchmark") not in (None, "lite"):
         out.append("submission.yaml: benchmark must be lite or left out")
+    cost = meta.get("cost_usd")
+    if cost is not None and (isinstance(cost, bool) or not isinstance(cost, (int, float)) or cost <= 0):
+        out.append("submission.yaml: cost_usd must be a positive number of US dollars, or left empty")
     rows = read_episodes(rows_path)
     by_task = {}
     for r in rows:
@@ -336,6 +340,18 @@ def build(args):
         s = score(rows)
         # the same episodes on the LADDER-Lite tasks, as the paper's systems are scored on LADDER-Lite
         lite = score([r for r in rows if r["task"] in LITE[r["suite"]]])
+        cost = meta.get("cost_usd")
+
+        def costs(sel):
+            # the cost of an episode, and of a completed task, like the paper's systems: total cost / episodes,
+            # total cost / successes
+            per_episode = cost / len(rows)
+            wins = sum(r["success"] for r in sel)
+            return {
+                "cost_ep": round(per_episode, 4),
+                "cost_succ": round(per_episode * len(sel) / wins, 3) if wins else None,
+            }
+
         by_suite = lambda table, total: {short[k]: {**v, "All tasks": total[k]} for k, v in table.items()}  # noqa: E731
         entries.append(
             {
@@ -350,6 +366,7 @@ def build(args):
                 "mean": s.get("mean"),
                 "pooled": s.get("pooled"),
                 "progress": {short.get(k, k): v for k, v in s["progress"].items()},
+                **(costs(rows) if cost else {}),
                 "horizon": by_suite(s["horizon"], {k: v["v"] for k, v in s["suites"].items()}),
                 "horizon_progress": by_suite(s["horizon_progress"], s["progress"]),
                 "category": by_suite(s["category"], {k: v["v"] for k, v in s["suites"].items()}),
@@ -359,6 +376,7 @@ def build(args):
                     "mean": lite.get("mean"),
                     "pooled": lite.get("pooled"),
                     "progress": {short.get(k, k): v for k, v in lite["progress"].items()},
+                    **(costs([r for r in rows if r["task"] in LITE[r["suite"]]]) if cost else {}),
                 }
                 if lite["episodes"]
                 else None,
