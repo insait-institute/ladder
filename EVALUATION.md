@@ -77,13 +77,13 @@ without Bazel:
 ```bash
 # from a LeRobot checkout, with Docker and the NVIDIA Container Toolkit
 pip install -e ".[dataset,evaluation,remote]"
-lerobot-env-server --envhub=INSAIT-Institute/LADDER-SimplerEnv-Long@v1.0.0 --trust_remote_code=true --docker=true
+lerobot-env-server --envhub=INSAIT-Institute/LADDER-SimplerEnv-Long@v1.4.0 --trust_remote_code=true --docker=true
 lerobot-eval --policy.path=<your checkpoint> --env.type=envhub \
-  --env.hub_path=INSAIT-Institute/LADDER-SimplerEnv-Long@v1.0.0 --env.server.endpoint=tcp/127.0.0.1:7448 \
+  --env.hub_path=INSAIT-Institute/LADDER-SimplerEnv-Long@v1.4.0 --env.server.endpoint=tcp/127.0.0.1:7448 \
   --env.task=all2_plate --eval.batch_size=24 --eval.n_episodes=24 --eval.use_async_envs=false
 ```
 
-They run this repository's code at release v1.0.0 with the settings of `scripts/eval.sh`: the same
+They run this repository's code at release v1.4.0 with the settings of `scripts/eval.sh`: the same
 tasks, scene layouts, step budgets and success predicates. `pc_success` is the task success and
 `avg_sum_reward` the subgoal progress. They take a policy only; methods, orchestrators, agents and
 leaderboard submissions go through `scripts/eval.sh`. Each Space's page lists its
