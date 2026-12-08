@@ -241,6 +241,48 @@ def score(rows):
     return out
 
 
+def breakdown(rows):
+    """Success and subgoal progress by length and by kind of task, as the leaderboard page draws them for
+    LADDER-Lite. It has one to three tasks per number of subgoals, so lengths are grouped into three bands.
+    Each value is the mean over the tasks in the column, each task weighing the same: per suite (se/ra/rl)
+    and, for a system with all three suites, "all". "All tasks" is the system's score."""
+    s = score(rows)
+    short = {"simplerenv_long": "se", "robotarena_long": "ra", "robolab_long": "rl"}
+    categories = list(dict.fromkeys(t["category"] for suite in TASKS.values() for t in suite.values()))
+    bands = {f"{lo}-{hi} subgoals": range(lo, hi + 1) for lo, hi in ((1, 3), (4, 6), (7, 10))}
+    column = {
+        "horizon": lambda r: next(b for b, n in bands.items() if r["subgoals"] in n),
+        "category": lambda r: TASKS[r["suite"]][r["task"]]["category"],
+    }
+    order = {"horizon": list(bands).index, "category": categories.index}
+    tasks = {}
+    for r in rows:
+        tasks.setdefault((r["suite"], r["task"]), []).append(r)
+    success = {k: v["v"] for k, v in s["suites"].items()}
+    tables = {
+        "horizon": ("horizon", lambda t: score(t)["suites"], success, s.get("mean", {}).get("v")),
+        "horizon_progress": ("horizon", lambda t: score(t)["progress"], s["progress"], s["progress"].get("mean")),
+        "category": ("category", lambda t: score(t)["suites"], success, s.get("mean", {}).get("v")),
+    }
+    out = {}
+    for key, (by, value, per_suite, overall) in tables.items():
+        groups = {}
+        for (suite, _), sel in tasks.items():
+            v = value(sel)[suite]
+            v = v["v"] if isinstance(v, dict) else v
+            for where in (short[suite], "all"):
+                groups.setdefault(where, {}).setdefault(column[by](sel[0]), []).append(v)
+        out[key] = {
+            where: {
+                **{b: round(sum(v) / len(v), 1) for b, v in sorted(g.items(), key=lambda x: order[by](x[0]))},
+                "All tasks": per_suite[[k for k, v in short.items() if v == where][0]] if where != "all" else overall,
+            }
+            for where, g in groups.items()
+            if where != "all" or len(s["suites"]) == len(SUITES)
+        }
+    return out
+
+
 def package(args):
     rows = []
     for d in args.results:
@@ -377,6 +419,7 @@ def build(args):
                     "pooled": lite.get("pooled"),
                     "progress": {short.get(k, k): v for k, v in lite["progress"].items()},
                     **(costs([r for r in rows if r["task"] in LITE[r["suite"]]]) if cost else {}),
+                    **breakdown([r for r in rows if r["task"] in LITE[r["suite"]]]),
                 }
                 if lite["episodes"]
                 else None,
