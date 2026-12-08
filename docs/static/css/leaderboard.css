@@ -20,6 +20,10 @@
 .lb-table th { font-size: .82rem; font-weight: 600; color: var(--muted);
   padding: .6rem .7rem; border-bottom: 1px solid var(--line); text-align: right; line-height: 1.3; vertical-align: bottom; }
 .lb-table td { padding: .7rem .7rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.lb-table tr.lb-group-row td {
+  text-align: left; font-size: .74rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); background: var(--shade); padding: .42rem .7rem;
+}
 .lb-table .lb-left { text-align: left; }
 .lb-table th.is-on, .lb-table td.is-on { color: var(--ink); font-weight: 600; }
 .lb-rank { width: 2rem; color: var(--muted); text-align: center !important; }
@@ -546,7 +550,7 @@ details.more > summary { cursor: pointer; text-align: center; color: var(--accen
 .cat-grid .cat-card img { aspect-ratio: 16 / 8; }
 .cat-grid .cat-body { padding: .7rem .85rem .85rem; }
 .sys-table td, .sys-table th { font-size: .9rem; text-align: left !important; }
-.res-table th .sys-vlm { display: block; font-size: .75rem; color: var(--muted); font-weight: 400; }
+.res-table th .sys-vlm, .heat-table th .sys-vlm { display: block; font-size: .75rem; color: var(--muted); font-weight: 400; }
 .res-table td, .res-table th { vertical-align: middle; }
 .res-table .pm { font-size: .72rem; color: var(--muted); margin-left: .2rem; }
 .res-table td.mean-cell { position: relative; min-width: 9rem; text-align: left; }

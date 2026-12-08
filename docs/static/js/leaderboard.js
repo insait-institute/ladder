@@ -83,7 +83,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var LITE_TIP = 'Scored on LADDER-Lite, the ' + (D.lite ? SUITES.reduce(function (a, s) { return a + D.lite.tasks[s.id].length; }, 0) : '') +
     '-task version of LADDER, not on all ' + TOTAL_TASKS + ' tasks';
   var KIND = { Policy: 'End-to-end policy', Orchestrator: 'Orchestrator + low-level policy', Agent: 'Tool-using agent', Reference: 'Privileged reference, not ranked' };
-  var SUITE_ITEMS = [['mean', 'All simulators']].concat(SUITES.map(function (s) { return [s.id, s.name]; }));
+  var SUITE_ITEMS = [['mean', 'All suites']].concat(SUITES.map(function (s) { return [s.id, s.name]; }));
 
   // ---------- overall: one ranked table, sortable by any column, filterable by system type
   var money = function (v) { return v == null || v === 0 ? '&ndash;' : '$' + v.toFixed(v < 0.1 ? 3 : 2); };
@@ -224,7 +224,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var dated = 'Tasks &middot; attempts: how many different tasks a system was tested on, and how many attempts it made in total. ' +
       'Date tested: hosted AI models change over time, so a score holds for the model as it was on those days. ' +
       'Videos &amp; logs: a recording of every attempt, on Hugging Face.';
-    if (suites) return 'Tasks completed (%) in each of the 3 simulators, with its margin of error. Each simulator has its own robot and objects. ' + dated + ' Click a column to rank by it.';
+    if (suites) return 'Tasks completed (%) in each of the 3 suites, with its margin of error. Each suite has its own robot and objects. ' + dated + ' Click a column to rank by it.';
     if (simple) return '';
     return 'Subgoals done: the share of individual subgoals completed, including in unfinished tasks. Cost per attempt: what the AI model charges for one attempt. ' + dated + ' Click a column to rank by it.';
   }
@@ -298,54 +298,81 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   // ---------- by horizon and by category: one row per system, one column per subgoal count or category
+  // a row's key in these tables: LADDER-Lite has several rows of one system (GPT-Policy with each VLM)
+  var key = function (s) { return s.key || s.name; };
   function cell(table, row, sys) {
     if (state.suite !== 'mean') { var r = table[state.suite][row]; return r ? r[sys] : null; }
+    // LADDER-Lite has one to three tasks per number of subgoals: its mean is over those tasks
+    if (table.all) { var a = table.all[row]; return a && a[sys] != null ? a[sys] : null; }
     // averaged over the suites only when the system has all three (a submission may cover fewer)
     var vs = SUITES.map(function (s) { var r = table[s.id][row]; return r ? r[sys] : null; });
     return vs.indexOf(null) >= 0 || vs.indexOf(undefined) >= 0 ? null : avg(vs);
   }
   function grid(table, rows, label) {
-    var systems = D.systems.slice().sort(function (a, b) { return rankable(cell(table, 'All tasks', b.name)) - rankable(cell(table, 'All tasks', a.name)); });
-    var html = '<table class="lb-table lb-grid"><thead><tr><th class="lb-left">Model</th>' +
-      rows.map(function (r) { return '<th class="lb-num' + (r === 'All tasks' ? ' lb-all' : '') + '">' + label(r) + '</th>'; }).join('') + '</tr></thead><tbody>';
-    systems.forEach(function (s) {
-      html += '<tr class="' + (s.group === 'ref' ? 'lb-ref' : '') + '"><td class="lb-left">' + name(s) + '</td>' +
+    var byAll = function (a, b) { return rankable(cell(table, 'All tasks', key(b))) - rankable(cell(table, 'All tasks', key(a))); };
+    var official = D.systems.filter(function (s) { return !external(s); }).sort(byAll);
+    var comm = D.systems.filter(external).sort(byAll);
+    var renderRow = function (s) {
+      return '<tr class="' + (s.group === 'ref' ? 'lb-ref' : '') + '"><td class="lb-left">' + name(s) + '</td>' +
         rows.map(function (r) {
-          var v = cell(table, r, s.name);
-          var per = SUITES.map(function (su) { var x = table[su.id][r]; return ['', su.name.replace('&infin;', '\u221e'), x && x[s.name] != null ? x[s.name].toFixed(1) + '%' : '\u2013']; });
-          var tipd = { h: who(s).main + ', ' + (r === 'All tasks' ? 'all tasks' : r), r: [['', 'Mean of the three suites', v == null ? '–' : v.toFixed(1) + '%']].concat(per) };
+          var v = cell(table, r, key(s));
+          var per = SUITES.map(function (su) { var x = table[su.id][r]; return ['', su.name.replace('&infin;', '\u221e'), x && x[key(s)] != null ? x[key(s)].toFixed(1) + '%' : '\u2013']; });
+          var mean = table.all ? (r === 'All tasks' ? 'Score on LADDER-Lite' : 'Mean of these LADDER-Lite tasks') : 'Mean of the three suites';
+          var tipd = { h: who(s).main + ', ' + (r === 'All tasks' ? 'all tasks' : r), r: [['', mean, v == null ? '–' : v.toFixed(1) + '%']].concat(per) };
           return '<td class="lb-num lb-heat tip-target' + (r === 'All tasks' ? ' lb-all' : '') + '" tabindex="0" data-tip="' +
             JSON.stringify(tipd).replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '" style="--v:' + (v == null ? 0 : v / 100).toFixed(3) + '">' + fmt(v) + '</td>';
         }).join('') + '</tr>';
-    });
+    };
+    var html = '<table class="lb-table lb-grid"><thead><tr><th class="lb-left">Model</th>' +
+      rows.map(function (r) { return '<th class="lb-num' + (r === 'All tasks' ? ' lb-all' : '') + '">' + label(r) + '</th>'; }).join('') + '</tr></thead><tbody>';
+    html += official.map(renderRow).join('');
+    if (comm.length) {
+      html += '<tr class="lb-group-row"><td class="lb-left" colspan="' + (rows.length + 1) + '">Community submissions (reported by authors)</td></tr>';
+      html += comm.map(renderRow).join('');
+    }
     return '<div class="lb-wrap">' + html + '</tbody></table></div>';
   }
   // one colour per system (Tableau 10); the privileged reference is dashed
   var PALETTE = ['#4e79a7', '#f28e2b', '#e15759', '#76b7b2', '#59a14f', '#edc948', '#b07aa1', '#ff9da7', '#9c755f', '#7f7f7f'];
-  var colour = function (s) { return PALETTE[D.systems.indexOf(s) % PALETTE.length]; };
-  var hidden = {};
+  // which lines are switched off, kept apart for all tasks and for LADDER-Lite (their rows differ)
+  var HIDDEN = { full: {}, lite: {} };
+  var off = function () { return HIDDEN[state.bench === 'lite' ? 'lite' : 'full']; };
   // the length chart starts with a few lines a visitor can follow; every other system can be switched on
   var SHOWN_FIRST = ['GPT-Policy', 'PSP-Agent', 'Proprioceptive verifier', 'Low-level policy'];
-  D.systems.forEach(function (s) { if (SHOWN_FIRST.indexOf(s.name) < 0) hidden[s.name] = true; });
+  D.systems.forEach(function (s) { if (SHOWN_FIRST.indexOf(s.name) < 0) HIDDEN.full[s.name] = true; });
+  // on LADDER-Lite: the four best ranked systems and the robotics-only model
+  var LITE_FIRST = D.lite ? D.lite.systems.filter(function (s) { return s.group !== 'ref' && s.group !== 'e2e'; })
+    .sort(function (a, b) { return b.mean.v - a.mean.v; }).slice(0, 4).map(key).concat(['Low-level policy']) : [];
+  if (D.lite) D.lite.systems.forEach(function (s) { if (LITE_FIRST.indexOf(key(s)) < 0) HIDDEN.lite[key(s)] = true; });
+  // the lines shown first take the first colours, so they never share one
+  var colour = function (s) {
+    var first = state.bench === 'lite' ? LITE_FIRST : SHOWN_FIRST;
+    if (state.bench !== 'lite') return PALETTE[D.systems.indexOf(s) % PALETTE.length];
+    var order = D.systems.filter(function (x) { return first.indexOf(key(x)) >= 0; })
+      .concat(D.systems.filter(function (x) { return first.indexOf(key(x)) < 0; }));
+    return PALETTE[order.indexOf(s) % PALETTE.length];
+  };
   var W = 760, H = 300, L = 40, R = 16, T = 12, B = 34;
+  // a column of the length chart: a number of subgoals, or on LADDER-Lite a band such as 1-3
+  var span = function (r) { return r.replace(/ subgoals?$/, ''); };
 
   function chart(table, xs) {
     var x = function (i) { return L + (W - L - R) * i / (xs.length - 1); };
     var y = function (v) { return T + (H - T - B) * (1 - v / 100); };
     var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="lb-chart">';
     [0, 25, 50, 75, 100].forEach(function (g) { svg += '<line class="lb-gridline" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(g) + '" y2="' + y(g) + '"/><text x="' + (L - 8) + '" y="' + (y(g) + 4) + '" text-anchor="end">' + g + '</text>'; });
-    xs.forEach(function (r, i) { svg += '<text x="' + x(i) + '" y="' + (H - 12) + '" text-anchor="middle">' + parseInt(r, 10) + '</text>'; });
+    xs.forEach(function (r, i) { svg += '<text x="' + x(i) + '" y="' + (H - 12) + '" text-anchor="middle">' + span(r) + '</text>'; });
     svg += '<rect class="lb-hit" x="' + L + '" y="' + T + '" width="' + (W - L - R) + '" height="' + (H - T - B) + '"/>';
     svg += '<line class="lb-guide" x1="0" x2="0" y1="' + T + '" y2="' + (H - B) + '" style="display:none"/>';
     D.systems.forEach(function (s) {
-      if (hidden[s.name]) return;
-      var pts = xs.map(function (r, i) { var v = cell(table, r, s.name); return v == null ? null : [x(i), y(v)]; }).filter(Boolean);
-      svg += '<g class="lb-series" data-sys="' + s.name + '" style="--c:' + colour(s) + '"><polyline points="' + pts.map(function (p) { return p.join(','); }).join(' ') + '"' +
+      if (off()[key(s)]) return;
+      var pts = xs.map(function (r, i) { var v = cell(table, r, key(s)); return v == null ? null : [x(i), y(v)]; }).filter(Boolean);
+      svg += '<g class="lb-series" data-sys="' + key(s) + '" style="--c:' + colour(s) + '"><polyline points="' + pts.map(function (p) { return p.join(','); }).join(' ') + '"' +
         (s.group === 'ref' ? ' stroke-dasharray="6 5"' : '') + '/>' + pts.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.2"/>'; }).join('') + '</g>';
     });
     svg += '</svg>';
     var legend = D.systems.map(function (s) {
-      return '<button type="button" class="lb-key' + (hidden[s.name] ? ' is-off' : '') + '" data-sys="' + s.name + '"><i style="background:' + colour(s) + '"></i>' + label(s) + '</button>';
+      return '<button type="button" class="lb-key' + (off()[key(s)] ? ' is-off' : '') + '" data-sys="' + key(s) + '"><i style="background:' + colour(s) + '"></i>' + label(s) + '</button>';
     }).join('');
     return '<div class="lb-chartbox"><div class="lb-plot">' + svg + '<div class="lb-tip" hidden></div></div><p class="lb-axis">subgoals in the task</p>' +
       '<div class="lb-legend">' + legend + '<span class="lb-keys-all"><button type="button" data-all="1">Show all</button> &middot; <button type="button" data-all="0">Hide all</button></span></div></div>';
@@ -359,12 +386,12 @@ document.addEventListener('DOMContentLoaded', function () {
       box.querySelectorAll('.lb-key').forEach(function (k) { k.classList.toggle('is-on', k.dataset.sys === name); });
     };
     box.querySelectorAll('.lb-key').forEach(function (k) {
-      k.onmouseenter = function () { if (!hidden[k.dataset.sys]) focus(k.dataset.sys); };
+      k.onmouseenter = function () { if (!off()[k.dataset.sys]) focus(k.dataset.sys); };
       k.onmouseleave = function () { focus(null); };
-      k.onclick = function () { hidden[k.dataset.sys] = !hidden[k.dataset.sys]; draw(); };
+      k.onclick = function () { off()[k.dataset.sys] = !off()[k.dataset.sys]; draw(); };
     });
     box.querySelectorAll('[data-all]').forEach(function (b) {
-      b.onclick = function () { D.systems.forEach(function (s) { hidden[s.name] = b.dataset.all === '0'; }); draw(); };
+      b.onclick = function () { D.systems.forEach(function (s) { off()[key(s)] = b.dataset.all === '0'; }); draw(); };
     });
     box.querySelectorAll('.lb-series').forEach(function (g) {
       g.onmouseenter = function () { focus(g.dataset.sys); };
@@ -376,10 +403,10 @@ document.addEventListener('DOMContentLoaded', function () {
       var i = Math.max(0, Math.min(xs.length - 1, Math.round((px - L) / (W - L - R) * (xs.length - 1))));
       var gx = L + (W - L - R) * i / (xs.length - 1);
       guide.setAttribute('x1', gx); guide.setAttribute('x2', gx); guide.style.display = '';
-      var items = D.systems.filter(function (s) { return !hidden[s.name]; }).map(function (s) { return [s, cell(table, xs[i], s.name)]; })
+      var items = D.systems.filter(function (s) { return !off()[key(s)]; }).map(function (s) { return [s, cell(table, xs[i], key(s))]; })
         .filter(function (p) { return p[1] != null; }).sort(function (a, b) { return b[1] - a[1]; });
       if (!items.length) { tip.hidden = true; return; }
-      tip.innerHTML = '<b>' + parseInt(xs[i], 10) + (parseInt(xs[i], 10) === 1 ? ' subgoal' : ' subgoals') + '</b>' + items.map(function (p) {
+      tip.innerHTML = '<b>' + xs[i] + '</b>' + items.map(function (p) {
         return '<span><i style="background:' + colour(p[0]) + '"></i>' + label(p[0]) + '<em>' + fmt(p[1]) + '</em></span>';
       }).join('');
       tip.hidden = false;
@@ -390,21 +417,29 @@ document.addEventListener('DOMContentLoaded', function () {
     svg.onmouseleave = function () { tip.hidden = true; guide.style.display = 'none'; };
   }
 
+  // the columns of a table: on LADDER-Lite, only the numbers of subgoals (or categories) the shown tasks have
+  function columns(table) {
+    var src = table.all ? (state.suite === 'mean' ? table.all : table[state.suite]) : table.se;
+    return Object.keys(src).filter(function (k) { return k !== '_n'; });
+  }
+  var LITE_MEAN = ', averaged over the LADDER-Lite tasks of each column (one to three tasks each), so a single column rests on few attempts.';
   function horizon(view) {
-    var table = D.horizon[state.metric];
-    var rows = Object.keys(table.se).filter(function (k) { return k !== '_n'; });
+    var lite = state.bench === 'lite' && D.lite;
+    var table = (lite ? D.lite.horizon : D.horizon)[state.metric];
+    var rows = columns(table);
     var xs = rows.filter(function (r) { return r !== 'All tasks'; });
-    view.innerHTML = chart(table, xs) + grid(table, rows, function (r) { return r === 'All tasks' ? 'All' : parseInt(r, 10); });
+    view.innerHTML = chart(table, xs) + grid(table, rows, function (r) { return r === 'All tasks' ? 'All' : span(r); });
     wire(view, table, xs);
     return (state.metric === 'success' ? 'Tasks completed' : 'Subgoals done') + ' (%) by the number of subgoals in the task' +
-      (state.suite === 'mean' ? ', averaged over the 3 simulators.' : '.') +
+      (lite ? ', averaged over the LADDER-Lite tasks of each length band.' : state.suite === 'mean' ? ', averaged over the 3 suites.' : '.') +
       ' Hover the plot to read the values, click a name to hide or show its line.';
   }
   function category(view) {
-    var table = D.category.success;
-    var rows = Object.keys(table.se).filter(function (k) { return k !== '_n'; });
+    var lite = state.bench === 'lite' && D.lite;
+    var table = (lite ? D.lite.category : D.category).success;
+    var rows = columns(table);
     view.innerHTML = grid(table, rows, function (r) { return r === 'All tasks' ? 'All' : r.replace(' destination', '<br>destination'); });
-    return 'Tasks completed (%) per task category' + (state.suite === 'mean' ? ', averaged over the 3 simulators.' : '.') + ' The categories are described on the <a href="research#benchmark">Research page</a>.';
+    return 'Tasks completed (%) per task category' + (state.suite === 'mean' ? (lite ? LITE_MEAN : ', averaged over the 3 suites.') : '.') + ' The categories are described on the <a href="research#benchmark">Research page</a>.';
   }
 
   function cost(view) {
@@ -413,13 +448,21 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   function details(view, controls) {
     var lite = state.bench === 'lite';
-    // "All on LADDER-Lite" ranks every system on the same Lite tasks; the other choices are on all 145 tasks
-    var items = [['all', 'All numbers'], ['suites', 'By simulator'], ['horizon', 'By number of subgoals'], ['category', 'By task category']];
-    if (D.lite) items.push(['lite', 'Compare on LADDER-Lite']);
-    var row1 = seg(items, lite ? 'lite' : state.detail, function (v) {
-      if (v === 'lite') { state.bench = 'lite'; state.detail = 'all'; } else { state.bench = 'full'; state.detail = v; }
-      state.sort = 'mean'; state.dir = null;
+    // every breakdown is on all 145 tasks, or on the 10 LADDER-Lite tasks to compare with the models scored on those only
+    var items = [['all', 'All numbers'], ['suites', 'By suite'], ['horizon', 'By number of subgoals'], ['category', 'By task category']];
+    var row1 = seg(items, state.detail, function (v) {
+      var wasBreak = state.detail === 'horizon' || state.detail === 'category';
+      var isBreak = v === 'horizon' || v === 'category';
+      if (D.lite && isBreak && !wasBreak) state.bench = 'lite';
+      else if (!isBreak && wasBreak) state.bench = 'full';
+      state.detail = v; state.sort = 'mean'; state.dir = null;
     });
+    if (D.lite) {
+      var b = seg([['full', 'All ' + TOTAL_TASKS + ' tasks'], ['lite', 'LADDER-Lite &middot; ' + liteCounts().tasks + ' tasks']], state.bench,
+        function (v) { state.bench = v; state.sort = 'mean'; state.dir = null; });
+      b.classList.add('lb-bench');
+      controls.appendChild(b);
+    }
     controls.appendChild(row1);
     // the second row always takes the same space; its options only act on the views that use them
     var row2 = document.createElement('div'); row2.className = 'lb-row2';
@@ -432,7 +475,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var note;
     if (state.detail === 'horizon') note = horizon(view);
     else if (state.detail === 'category') note = category(view);
-    else { var keep = state.view; state.view = state.detail === 'suites' && !lite ? 'suites' : 'all'; note = overallBody(view, controls); state.view = keep; }
+    else { var keep = state.view; state.view = state.detail === 'suites' ? 'suites' : 'all'; note = overallBody(view, controls); state.view = keep; }
     return note + '<br>' + KEY;
   }
   var KEY = '<span class="lb-typekey"><i style="background:' + COLORS.e2e + '"></i>robotics-only model <i style="background:' + COLORS.orch +
@@ -479,7 +522,6 @@ document.addEventListener('DOMContentLoaded', function () {
     var ranked = state.view === 'overall' || (state.view === 'details' && (state.detail === 'all' || state.detail === 'suites'));
     D.systems = lite ? D.lite.systems : ranked ? FULL.concat(liteOnly) : FULL;
     var spacer = document.createElement('span'); views.appendChild(spacer);
-    if (lite && state.view === 'details' && ['all', 'suites'].indexOf(state.detail) < 0) state.detail = 'all';
     var more = document.createElement('button');
     more.type = 'button'; more.className = 'lb-more';
     more.innerHTML = state.view === 'details' ? '&larr; Back to the simple view' : 'More details &rarr;';
@@ -489,8 +531,8 @@ document.addEventListener('DOMContentLoaded', function () {
     if (D.lite && ranked && !lite) note = '<span class="lb-badge is-lite">Lite</span> <b>LADDER-Lite</b> is a ' + liteCounts().tasks +
       '-task version of LADDER for testing new models quickly. ' + LITE_FIT + ' ' +
       'Rows marked Lite were scored on LADDER-Lite only.' + partialNote() + (note ? '<br>' + note : '');
-    if (D.lite && !ranked && !lite && liteOnly.length) note = (note ? note + '<br>' : '') + liteOnly.map(label).join(' and ') +
-      (liteOnly.length > 1 ? ' are' : ' is') + ' not shown here: scored on LADDER-Lite only, ' + liteCounts().tasks + ' tasks are too few to split this way.';
+    if (D.lite && !ranked && !lite && liteOnly.length) note = (note ? note + '<br>' : '') + liteOnly.map(label).join(', ').replace(/, ([^,]*)$/, ' and $1') +
+      (liteOnly.length > 1 ? ' are' : ' is') + ' scored on LADDER-Lite only: choose <b>LADDER-Lite</b> above to compare ' + (liteOnly.length > 1 ? 'them' : 'it') + ' here.';
     if (lite) note = '<b>Every system on the same ' + liteCounts().tasks + ' LADDER-Lite tasks</b> (' + liteCounts().episodes +
       ' attempts each), for a direct comparison with the models scored on LADDER-Lite only. ' + LITE_FIT + partialNote() +
       ' With fewer tasks, the margins of error are wider than on the full benchmark.' + (note ? '<br>' + note : '');
@@ -534,6 +576,19 @@ document.addEventListener('DOMContentLoaded', function () {
           cost: { se: null, ra: null, rl: null }
         };
       };
+      // its LADDER-Lite breakdowns (scripts/leaderboard.py build) join the Lite tables
+      if (e.lite && D.lite && D.lite.horizon) {
+        HIDDEN.lite[name] = true;  // a submitted line starts off, like every line not shown first
+        [['horizon', 'success', e.lite.horizon], ['horizon', 'progress', e.lite.horizon_progress], ['category', 'success', e.lite.category]].forEach(function (t) {
+          Object.keys(t[2] || {}).forEach(function (suite) {
+            Object.keys(t[2][suite]).forEach(function (r) {
+              var table = D.lite[t[0]][t[1]];
+              table[suite] = table[suite] || {};
+              (table[suite][r] = table[suite][r] || {})[name] = t[2][suite][r];
+            });
+          });
+        });
+      }
       if (e.benchmark === 'lite') { if (D.lite) D.lite.systems.push(row(e, true)); return; }
       FULL.push(row(e, false));
       // a full-benchmark entry is also scored on the LADDER-Lite tasks (scripts/leaderboard.py build)
