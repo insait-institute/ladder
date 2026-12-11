@@ -5,7 +5,7 @@ authors: "DenseAI"
 organization: "DenseAI"
 contact: "tianyuying@dense-ai.com"
 paper_url: ""                    # optional
-code_url: ""                     # optional: a public implementation lets the maintainers verify it
+code_url: "https://github.com/tyy0831/DenseAI-ladder-agent"
 results_url: "https://huggingface.co/datasets/qsdbdxts/DenseAI-ladder-lite"
 low_level_policy: "none (the agent's own Cartesian motion tools)"
 vlm: "gpt-6.2-astra (Codex CLI, high reasoning effort)"
