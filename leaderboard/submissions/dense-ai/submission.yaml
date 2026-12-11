@@ -1,0 +1,31 @@
+# Your system on the LADDER leaderboard. Fill in every field; leaderboard/README.md explains them.
+name: dense-ai
+kind: agent                     # policy | orchestrator | agent
+authors: "DenseAI"
+organization: "DenseAI"
+contact: "tianyuying@dense-ai.com"
+paper_url: ""                    # optional
+code_url: "https://github.com/tyy0831/DenseAI-ladder-agent"
+results_url: "https://huggingface.co/datasets/qsdbdxts/DenseAI-ladder-lite"
+low_level_policy: "none (the agent's own Cartesian motion tools)"
+vlm: "gpt-6.2-astra (Codex CLI, high reasoning effort)"
+inputs: "Public instruction, RGB, depth, camera calibration, proprioception"
+cost_usd:                        # optional: the API cost of all your episodes in US dollars
+ladder_commit: 5c98d41b9131d160f290bd1f7198ce3d3c728fa7             # the LADDER commit you evaluated with
+date: 2026-12-11
+privileged: false                # true if the system reads simulator state a real robot would not have
+tuned_on_ladder: true
+description: >-
+  One Codex CLI session (GPT-6.2 Astra, high reasoning effort) per episode, with fresh memory. It
+  reads the public instruction and calls a fixed set of tools: camera views, a depth-based object
+  segmentation and measurement tool, and Cartesian pick / place / move primitives. One skill
+  document of general manipulation rules and one tool set are used for every task and suite; there
+  are no per-task prompts or settings. The only per-robot setting is the Franka arm's reach limit.
+  The skill rules and tool thresholds were developed by running LADDER-Lite tasks over several
+  iterations (tuned_on_ladder), and some evaluation layouts were seen during that development. No
+  simulator state, evaluator label or score enters the agent. This entry is the single full-size
+  run of the final version; no episode was re-run. Six task launches were stopped about three
+  minutes in, before any episode had ended, and started again on other GPUs. Tasks were launched
+  one at a time on three machines and merged; the WidowX suites ran with a CUDA 12.9 PyTorch build.
+verified: false                  # set by the maintainers once they have re-run the system
+benchmark: lite
