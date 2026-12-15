@@ -1,0 +1,29 @@
+name: GewuPSI
+kind: agent
+authors: "Yicheng Xu, Haojun Chen, Haoyun Zha"
+organization: "格物通智"
+contact: "12532055@zju.edu.cn"
+paper_url: ""
+code_url: ""
+results_url: "https://huggingface.co/datasets/xuyicheng-zju/GewuPSI-LADDER-Lite"
+benchmark: lite
+ladder_commit: 0cdc3f25bba9a7c64d16ac0282149f404a1662ac
+date: "2026-12-13"
+vlm: "GPT-6.3 Astra (xhigh, Standard)"
+low_level_policy: "LADDER Arm motion and gripper primitives"
+inputs: "Task instruction, RGB, depth, camera calibration and robot proprioception"
+cost_usd: 329.067168
+privileged: false
+tuned_on_ladder: true
+verified: false
+description: >-
+  We continually refined a single shared harness across LADDER-Lite tasks during
+  development. We distilled one successful rollout per task from ten task-specific
+  teachers on separate development resets and refined the shared guidance for grasping,
+  placement and recovery. We selected the harness on those resets and froze it before
+  evaluation. Every task used the same system prompt, tools and settings. A fresh
+  controller used the task instruction and camera feedback to decide how to act. It
+  could request SAM 3 masks, locate points with depth and command the arm and gripper.
+  The reported cost estimates Standard API pricing for all 112 evaluation episodes from
+  logged token usage, including cached-input discounts. We used subscription access. The
+  estimate excludes development, simulation and local SAM 3 inference.
