@@ -44,6 +44,19 @@ document.addEventListener('DOMContentLoaded', function () {
     if (s.group === 'orch') return { main: s.name, sub: 'robotics model, rule-based steps' };
     return { main: s.name, sub: '' };
   }
+  // declared by a submission's authors (tuned_on_ladder in submission.yaml)
+  var TUNED_TIP = 'Part of the system (prompts, weights or settings) was tuned on LADDER\'s tasks or scenes';
+  // one icon marks a tuned system everywhere: a blue "T" disc in its tag, its legend key and above its chart marks,
+  // so it combines with the colour of its kind and the LADDER-Lite diamond
+  // shown with the page's own tooltip (site.js), which appears at once, unlike a native title
+  var TUNED_DATA = JSON.stringify({ h: 'Tuned on LADDER', r: [['', TUNED_TIP, '']] }).replace(/"/g, '&quot;');
+  var TUNED_ICO = '<span class="tuned-ico" aria-hidden="true">T</span>';
+  var tunedSvg = function (cx, cy) {
+    return '<g class="tuned-svg"><circle cx="' + cx + '" cy="' + cy + '" r="7.5"/><text x="' + cx + '" y="' + (cy + 3.6) + '" text-anchor="middle">T</text></g>';
+  };
+  var tunedKey = function (list) {
+    return list.some(function (s) { return s.tuned; }) ? '<span class="tuned-legend">' + TUNED_ICO + 'tuned on LADDER</span>' : '';
+  };
   // short chart labels: the name a reader looks for
   function label(s) { return who(s).main; }
   function name(s) {
@@ -53,8 +66,9 @@ document.addEventListener('DOMContentLoaded', function () {
       (s.partial ? ' <span class="lb-badge" title="Scored on ' + s.partial + ' of LADDER-Lite; the last one is still running">' + s.partial + '</span>' : '') +
       (s.submission && s.submission !== 'Placeholder' && s.verified ?
         ' <span class="lb-badge is-verified" title="Submitted by its authors and re-run by the LADDER team">verified</span>' : '') +
-      '</span>' + (w.sub || s.only ? '<span class="lb-sub">' + (s.only ? '<span class="lb-badge" title="' + ONLY_TIP(s) + '">' + s.only + ' only</span> ' : '') +
-      w.sub + '</span>' : '') + '</span></span>';
+      '</span>' + (w.sub || s.only || s.tuned ? '<span class="lb-sub">' + w.sub +
+      (s.only ? ' <span class="lb-badge" title="' + ONLY_TIP(s) + '">' + s.only + ' only</span>' : '') +
+      (s.tuned ? ' <span class="lb-badge is-tuned tip-target" tabindex="0" data-tip="' + TUNED_DATA + '">' + TUNED_ICO + 'tuned on LADDER</span>' : '') + '</span>' : '') + '</span></span>';
   }
   // how closely LADDER-Lite follows the full benchmark, from the data: how many of the leaders keep their place, and
   // the largest gap between a system's Lite and full score
@@ -282,9 +296,10 @@ document.addEventListener('DOMContentLoaded', function () {
       var mark = s.liteOnly
         ? '<path d="M' + cx + ' ' + (cy - 9) + 'L' + (cx + 9) + ' ' + cy + 'L' + cx + ' ' + (cy + 9) + 'L' + (cx - 9) + ' ' + cy + 'Z" class="lite-mark"/>'
         : '<circle cx="' + cx + '" cy="' + cy + '" r="7" style="fill:' + color(s) + '"/>';
+      if (s.tuned) mark += tunedSvg(cx, cy - (s.liteOnly ? 19 : 17));
       // a label pushed away from its mark keeps a thin leader line back to it
       var lead = Math.abs(ty - 5 - cy) > 6 ? '<line class="pt-lead" x1="' + cx + '" y1="' + cy + '" x2="' + (right ? x1 - 2 : x2 + 2) + '" y2="' + (ty - 5) + '"/>' : '';
-      var tipd = { h: w2.main + (w2.sub ? ' ' + w2.sub.replace(/<sub>(.*?)<\/sub>/g, '$1').replace(/&pi;/g, '\u03c0').replace(/<[^>]+>/g, '') : '') + (s.liteOnly ? ' (LADDER-Lite)' : ''), r: [
+      var tipd = { h: w2.main + (w2.sub ? ' ' + w2.sub.replace(/<sub>(.*?)<\/sub>/g, '$1').replace(/&pi;/g, '\u03c0').replace(/<[^>]+>/g, '') : '') + (s.liteOnly ? ' (LADDER-Lite)' : '') + (s.tuned ? ', tuned on LADDER' : ''), r: [
         ['', 'Tasks completed', s.mean.v.toFixed(1) + '%'], ['', 'Cost per attempt', s.cost_ep ? '$' + s.cost_ep.toFixed(s.cost_ep < 0.1 ? 3 : 2) : 'no API cost'],
         ['', 'Cost per completed task', s.cost_succ ? '$' + s.cost_succ.toFixed(2) : 'no API cost']] };
       svg += '<g class="lb-pt tip-target' + (s.group === 'ref' ? ' is-ref' : '') + (s.liteOnly ? ' is-lite' : '') + '" tabindex="0" data-tip="' +
@@ -293,7 +308,7 @@ document.addEventListener('DOMContentLoaded', function () {
         (sub ? '<tspan class="pt-sub">' + sub + '</tspan>' : '') + '</text></g>';
     });
     var key = '<div class="lb-typekey front-key"><i style="background:' + COLORS.tool + '"></i>AI agent <i style="background:' + COLORS.orch +
-      '"></i>AI model + robotics model <i style="background:' + COLORS.e2e + '"></i>robotics-only model</div>';
+      '"></i>AI model + robotics model <i style="background:' + COLORS.e2e + '"></i>robotics-only model' + tunedKey(pts) + '</div>';
     return size.bare ? svg + '</svg>' : '<div class="lb-frontbox">' + svg + '</svg>' + key + '</div>';
   }
 
@@ -368,14 +383,15 @@ document.addEventListener('DOMContentLoaded', function () {
       if (off()[key(s)]) return;
       var pts = xs.map(function (r, i) { var v = cell(table, r, key(s)); return v == null ? null : [x(i), y(v)]; }).filter(Boolean);
       svg += '<g class="lb-series" data-sys="' + key(s) + '" style="--c:' + colour(s) + '"><polyline points="' + pts.map(function (p) { return p.join(','); }).join(' ') + '"' +
-        (s.group === 'ref' ? ' stroke-dasharray="6 5"' : '') + '/>' + pts.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.2"/>'; }).join('') + '</g>';
+        (s.group === 'ref' ? ' stroke-dasharray="6 5"' : '') + '/>' + pts.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.2"/>'; }).join('') +
+        (s.tuned && pts.length ? tunedSvg(pts[pts.length - 1][0], pts[pts.length - 1][1] - 13) : '') + '</g>';
     });
     svg += '</svg>';
     var legend = D.systems.map(function (s) {
-      return '<button type="button" class="lb-key' + (off()[key(s)] ? ' is-off' : '') + '" data-sys="' + key(s) + '"><i style="background:' + colour(s) + '"></i>' + label(s) + '</button>';
+      return '<button type="button" class="lb-key' + (off()[key(s)] ? ' is-off' : '') + '" data-sys="' + key(s) + '"><i style="background:' + colour(s) + '"></i>' + label(s) + (s.tuned ? ' ' + TUNED_ICO : '') + '</button>';
     }).join('');
     return '<div class="lb-chartbox"><div class="lb-plot">' + svg + '<div class="lb-tip" hidden></div></div><p class="lb-axis">subgoals in the task</p>' +
-      '<div class="lb-legend">' + legend + '<span class="lb-keys-all"><button type="button" data-all="1">Show all</button> &middot; <button type="button" data-all="0">Hide all</button></span></div></div>';
+      '<div class="lb-legend">' + legend + (D.systems.some(function (s) { return s.tuned; }) ? '<span class="lb-typekey">' + tunedKey(D.systems) + '</span>' : '') + '<span class="lb-keys-all"><button type="button" data-all="1">Show all</button> &middot; <button type="button" data-all="0">Hide all</button></span></div></div>';
   }
 
   function wire(view, table, xs) {
@@ -476,7 +492,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (state.detail === 'horizon') note = horizon(view);
     else if (state.detail === 'category') note = category(view);
     else { var keep = state.view; state.view = state.detail === 'suites' ? 'suites' : 'all'; note = overallBody(view, controls); state.view = keep; }
-    return note + '<br>' + KEY;
+    return note + '<br>' + KEY + (tunedKey(D.systems) ? '<span class="lb-typekey">' + tunedKey(D.systems) + '</span>' : '');
   }
   var KEY = '<span class="lb-typekey"><i style="background:' + COLORS.e2e + '"></i>robotics-only model <i style="background:' + COLORS.orch +
     '"></i>AI model + robotics model <i style="background:' + COLORS.tool + '"></i>AI agent</span>';
@@ -570,7 +586,7 @@ document.addEventListener('DOMContentLoaded', function () {
           name: name, group: e.privileged ? 'ref' : 'sub', type: { policy: 'Policy', orchestrator: 'Orchestrator', agent: 'Agent' }[e.kind],
           ranked: !e.privileged && ['se', 'ra', 'rl'].every(function (k) { return s.suites[k]; }), cost_ep: s.cost_ep, cost_succ: s.cost_succ,
           vlm: e.vlm === 'none' ? '' : esc(e.vlm), policy: esc(e.low_level_policy), inputs: esc(e.inputs), submission: 'Submitted ' + e.kind,
-          verified: e.verified, evaluated: e.date ? [e.date, e.date] : null, results_url: link(e.results_url), scale: s.scale,
+          verified: e.verified, tuned: !!e.tuned_on_ladder, evaluated: e.date ? [e.date, e.date] : null, results_url: link(e.results_url), scale: s.scale,
           mean: s.mean || { v: null }, pooled: s.pooled || { v: null }, progress: s.progress,
           suites: { se: s.suites.se || { v: null }, ra: s.suites.ra || { v: null }, rl: s.suites.rl || { v: null } },
           cost: { se: null, ra: null, rl: null }
@@ -609,7 +625,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var keep = D.systems; D.systems = FULL.concat(D.lite ? D.lite.systems.filter(function (s) { return s.liteOnly && s.cost_ep != null; }) : []);
     var key = '<div class="lb-typekey front-key"><i style="background:' + COLORS.tool + '"></i>AI agent <i style="background:' + COLORS.orch +
       '"></i>AI model + robotics model <i style="background:' + COLORS.e2e + '"></i>robotics-only model' +
-      (D.systems.some(function (s) { return s.liteOnly; }) ? '<i class="lite-key"></i>scored on LADDER-Lite only' : '') + '</div>';
+      (D.systems.some(function (s) { return s.liteOnly; }) ? '<i class="lite-key"></i>scored on LADDER-Lite only' : '') + tunedKey(D.systems) + '</div>';
     box.innerHTML = '<div class="lb-frontbox">' + frontier({ bare: true }) + frontier({ W: 520, H: 600, L: 56, Z: 110, phone: true, bare: true }) + key + '</div>';
     D.systems = keep;
   }
