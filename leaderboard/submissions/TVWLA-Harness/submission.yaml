@@ -1,0 +1,34 @@
+name: "TVWLA-Harness"
+kind: agent
+authors: "Haojie Yang (杨皓杰)"
+organization: "WanrenAI"
+contact: "Haojae@163.com"
+paper_url: ""
+code_url: ""
+results_url: "https://huggingface.co/datasets/haojae/TVWLA-Harness"
+low_level_policy: "none (TVWLA-Harness Cartesian end-effector pose and gripper control through the LADDER plugin)"
+vlm: "gpt-6.3-astra (high reasoning effort); GroundingDINO, OWLv2 and SAM 2.1 for auxiliary perception"
+inputs: "Task instruction, calibrated scene RGB-D, end-effector pose and gripper state"
+cost_usd:
+ladder_commit: 1f099cc2d129af766dafa672570065516ba5b6c5
+date: "2026-12-23"
+privileged: false
+tuned_on_ladder: true
+description: >-
+  TVWLA-Harness is a self-contained 3D-grounded manipulation agent running through the LADDER
+  plugin interface, with fresh isolated state per episode. From the calibrated scene RGB-D frame
+  and robot proprioception, it strips the robot arm self-mask, segments physical tabletop objects
+  via 3D depth connected components (with detector-guided box-prompted SAM 2.1 splitting when
+  neighbouring objects physically touch), and builds exact 2D receptacle footprint maps and
+  RANSAC container opening geometry. A single unified planning prompt on gpt-6.3-astra (high
+  reasoning effort) decomposes the instruction and grounds entities to the 3D regions, with one
+  zoomed-crop verification call on exclusion instructions; there are no per-task prompts, rules
+  or hyperparameters. Execution uses step-budgeted Cartesian end-effector pose control with
+  smooth SO(3) interpolation, closed-loop sag compensation, rolled rim grasps for wide or hollow
+  containers, collision-clear body-slice grasps, occupancy-aware multi-object packing, and 3D
+  before/after depth-diff verification with in-budget recovery. No privileged simulator state,
+  object poses, or evaluator signals are accessed. General perception, grasping, and packing
+  thresholds were developed and tuned on RobotArena-Long tasks (tuned_on_ladder: true), and this
+  submission reports the single complete 47-task (376-episode) evaluation run of the frozen agent
+  with every episode included and no failed episodes re-run.
+verified: false
