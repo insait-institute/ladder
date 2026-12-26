@@ -305,6 +305,7 @@ def _terminations_cls(spec: CompositionSpec):
             params={
                 "objects": [g.obj_id for g in spec.goals],
                 "container": spec.goals[0].receptacle,
+                "require_contact_with": False,
                 "require_gripper_detached": True,
             },
         )
