@@ -1,22 +1,30 @@
 name: Tongyuan-RUA
 kind: agent
 authors: "Junyu Chen, Xianliang Lin"
-contact: "chenjunyu@tongyuan.cc"
 organization: "Tongyuan Software & Control (同元软控)"
+contact: "chenjunyu@tongyuan.cc"
 paper_url: ""
 code_url: ""
-results_url: "https://huggingface.co/datasets/best-junyu/Tongyuan-RUA-LADDER-Lite"
+results_url: "https://huggingface.co/datasets/best-junyu/Tongyuan-RUA-LADDER-Lite-v2"
 benchmark: lite
-ladder_commit: d645441a716595cce2ef9fb96abf2a324dc25b21
-date: "2026-12-07"
-vlm: GPT-6.2 Astra
-low_level_policy: Cartesian end-effector pose and gripper commands through the LADDER plugin
-inputs: Task instruction, calibrated RGB and available depth, end-effector pose and gripper state
-cost_usd: 61.16
-description: >-
-  Tongyuan-RUA uses GPT-6.2 Astra with xhigh reasoning to write and execute Python
-  during each episode. The agent can inspect camera images, measure selected
-  depth pixels, and command end-effector motion and gripper opening.
+ladder_commit: 0cdc3f25bba9a7c64d16ac0282149f404a1662ac
+date: "2026-12-26"
+vlm: "GPT-6.3 Astra (xhigh)"
+low_level_policy: "Cartesian end-effector pose and gripper commands through the LADDER plugin"
+inputs: "Task instruction, calibrated RGB and available depth, end-effector pose and gripper state"
+cost_usd: 119.95
 privileged: false
 tuned_on_ladder: false
 verified: false
+description: >-
+  Tongyuan-RUA uses GPT-6.3 Astra (xhigh) to write and execute short Python programs
+  that control the robot through the LADDER plugin, combining calibrated RGB images,
+  available depth, end-effector pose, and gripper state with general-purpose 3D
+  geometric perception and grasp-state verification. The same implementation, prompt,
+  and tools were used across all 10 LADDER-Lite tasks, without LADDER-specific tuning
+  or access to privileged simulator state during execution. We plan to open-source
+  Tongyuan-RUA in full once internal release procedures and ongoing engineering
+  refinements are complete. The audited suite mean of 96.9% includes the official
+  v1.4.0 pan-handle correction, five RoboLab reruns that passed the native evaluator,
+  and three additional placements credited after reviewing the episode traces and
+  videos. The estimated cost at Standard API rates was $119.95 for 112 episodes.
