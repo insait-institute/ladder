@@ -1,0 +1,36 @@
+name: "TVWLA-Harness"
+kind: agent
+authors: "Haojie Yang (杨皓杰)"
+organization: "WanrenAI"
+contact: "Haojae@163.com"
+paper_url: ""
+code_url: ""
+results_url: "https://huggingface.co/datasets/haojae/TVWLA-Harness"
+low_level_policy: "none (TVWLA-Harness Cartesian end-effector pose and gripper control through the LADDER plugin)"
+vlm: "gpt-6.3-astra (high reasoning effort); GroundingDINO, OWLv2 and SAM 2.1 for auxiliary perception"
+inputs: "Task instruction, calibrated scene RGB-D, end-effector pose, joint positions and gripper state"
+cost_usd:
+ladder_commit: 1f099cc2d129af766dafa672570065516ba5b6c5
+date: "2026-12-26"
+privileged: false
+tuned_on_ladder: true
+description: >-
+  TVWLA-Harness is a self-contained 3D-grounded manipulation agent running through the LADDER
+  plugin interface with fresh isolated state per episode. From calibrated scene RGB-D and robot
+  proprioception, it strips the robot arm self-mask, fits the tabletop plane, segments physical
+  tabletop objects via 3D depth connected components (with detector-guided box-prompted SAM 2.1
+  splitting when neighbouring objects physically touch), and constructs 2D receptacle footprint
+  maps and RANSAC container opening geometry. A unified planning prompt on gpt-6.3-astra (high
+  reasoning effort) decomposes instructions and grounds entities to 3D regions, with one
+  zoomed-crop verification pass on exclusion instructions; there are no per-task or per-suite
+  prompts, rules, or branches. Execution uses step-budgeted Cartesian end-effector pose control
+  with smooth SO(3) interpolation, closed-loop sag compensation, proprioceptive finger-encoder
+  grasp detection, collision-clear body-slice and rolled rim grasps, occupancy-aware multi-object
+  packing, and 3D before/after depth-diff verification with in-budget recovery. No privileged
+  simulator state, object poses, or evaluator signals are accessed. General perception, grasping,
+  and packing parameters were tuned on LADDER development runs (strictly on disjoint non-evaluation
+  layouts [24, 28) for SimplerEnv-Long; tuned_on_ladder: true), and this submission reports the
+  complete evaluation runs across RobotArena-Long (47 tasks, 376 episodes) and SimplerEnv-Long
+  (54 tasks, 1,296 episodes; 101 tasks and 1,672 episodes total) with every episode included and
+  no failed episodes re-run.
+verified: false
