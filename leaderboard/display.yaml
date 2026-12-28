@@ -29,3 +29,7 @@ dense-ai:
 GewuPSI:
   vlm: "GPT-6.3 Astra"
   results_url: "https://huggingface.co/datasets/xuyicheng-zju/GewuPSI-LADDER-Lite/tree/e73456c797036bee89563f573b35584a755fb008"
+
+TVWLA-Harness:
+  vlm: "GPT-6.3 Astra"
+  results_url: "https://huggingface.co/datasets/haojae/TVWLA-Harness/tree/99d91681f8f13506888a19d03819fef7fa9f9703"
