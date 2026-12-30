@@ -1,0 +1,19 @@
+name: "WorldShell-v4"
+kind: agent
+authors: "Haoxin Yu (yellowbean)"
+organization: "Independent"
+contact: "yuhaoxin8604@gmail.com"
+paper_url: ""
+code_url: "https://github.com/reshuibuduo/WorldShell"
+results_url: "https://huggingface.co/datasets/2009YU/WorldShell-v4-SimplerEnv54"
+low_level_policy: "none (WorldShell C2 minimum-jerk SE(3) motion-vector CLI kernel)"
+vlm: "Qwen4-35B-A3B-FP8 (local vLLM: native vision encoder for sparse Vis2CLI calibration + 0-image pure-text CLI execution)"
+inputs: "Task instruction, RGB, depth, camera calibration, proprioception"
+cost_usd:
+ladder_commit: 10dbedf46f4106450fa95ae2b8ac0fff22c0cf7e
+date: 2026-12-30
+privileged: false
+tuned_on_ladder: true
+description: >-
+  WorldShell v4 (Vis2CLI + Tool-Side Confidence-Gated Local Vision) compiles a physical manipulation workspace into a structured 3D Motion-Vector CLI at t=0 using one local vision call (vLLM Qwen/Qwen4-35B-A3B-FP8 native vision encoder) fused with 3D depth back-projection, then executes >95% of physical control steps in 0-image pure-text CLI mode emitting parameterized C2 minimum-jerk SE(3) motion vectors alongside a per-step self-confidence score (`<cmd> | conf=0.xx`). A tool-side VisionGatePolicy opens a single sparse local Qwen4 frame (capped at 5/ep, immediately evicted from context) only on low model confidence (conf < 0.72), real tracking block ([TRAP_BLOCKED]), zero-VLM 3D depth-diff spill detection, 2-TRAP, or pre-done self-audit; vision outputs structured cli_patch reverse-mutating active anchors, motion guardrails, affordances, and aliases. Runs 100% locally at $0.00 external API cost with one unified frozen agent across all 54 SimplerEnv-Long tasks (1,296 episodes, 52/54 completely unseen zero-shot, single-pass with zero reruns, no privileged simulator state; tuned_on_ladder: true).
+verified: false
