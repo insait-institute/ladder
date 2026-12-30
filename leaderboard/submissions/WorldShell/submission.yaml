@@ -1,0 +1,20 @@
+name: "WorldShell"
+kind: agent
+authors: "Haoxin Yu (yellowbean)"
+organization: "Independent"
+contact: "yuhaoxin8604@gmail.com"
+paper_url: ""
+code_url: ""
+results_url: "https://huggingface.co/datasets/2009YU/WorldShell-LADDER-Lite"
+low_level_policy: "none (WorldShell C2 minimum-jerk SE(3) motion-vector CLI kernel)"
+vlm: "gpt-6.3-astra (low, t=0 + sparse event/audit calibration) + Qwen4-35B-A3B-FP8 (--language-model-only)"
+inputs: "Task instruction, RGB, depth, camera calibration, proprioception"
+cost_usd: 4.1836
+ladder_commit: 10dbedf46f4106450fa95ae2b8ac0fff22c0cf7e
+date: 2026-12-30
+privileged: false
+tuned_on_ladder: true
+description: >-
+  WorldShell compiles a physical manipulation workspace into a structured 3D Motion-Vector CLI (esh-vec v3/v3.1) at t=0 using one vision-language call (gpt-6.3-astra, low reasoning effort) fused with 3D depth point-cloud SVD/cross-section fitting, then seals vision via a hardware-enforced modality firewall. During execution, ~95% of physical control steps across the 112 episodes (96.7% on SimplerEnv-Long, 96.8% on RobotArena-Long, ~91% on RoboLab-Long) are driven exclusively by a local pure-text LLM (vLLM Qwen/Qwen4-35B-A3B-FP8 launched with --language-model-only, receiving 0 runtime vision tokens) emitting parameterized C2 minimum-jerk SE(3) motion vectors, rim grasps, corridor clearance, and non-visual 3D depth-blob recovery commands. Sparse visual re-calibration (immediately re-sealed after each snapshot) unlocks strictly on hardware/protocol events: 2-TRAP consecutive unrecovered failures (used across all suites), plus a zero-VLM 3D depth-diff spill sentinel and pre-done visual self-audit with geometric container target self-calibration enabled in v3.1 on RoboLab-Long. One unified prompt and universal CLI protocol runs across all suites with no per-task prompts or privileged simulator state (tuned_on_ladder: true). All 10 LADDER-Lite tasks (48 SimplerEnv-Long, 32 RobotArena-Long, 32 RoboLab-Long = 112 episodes; total VLM API cost $4.18) are reported without cherry-picking.
+verified: false
+benchmark: lite
